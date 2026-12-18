@@ -31,7 +31,13 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface public String read(){return Store.read(MainActivity.this).toString();}
         @JavascriptInterface public void save(String value){
-            try{JSONObject s=new JSONObject(value);Store.write(MainActivity.this,s);ReminderReceiver.schedule(MainActivity.this,false);
+            try{JSONObject s=new JSONObject(value);
+                JSONObject previous=Store.read(MainActivity.this);
+                if(!previous.optString("start").equals(s.optString("start"))){
+                    getSharedPreferences("pulse",0).edit().remove("last_notice").apply();
+                    getSystemService(NotificationManager.class).cancel(ReminderReceiver.NOTICE);
+                }
+                Store.write(MainActivity.this,s);ReminderReceiver.schedule(MainActivity.this,false);
                 if(!ReminderReceiver.missing(s,java.time.LocalDate.now())||!Store.settings(s).optBoolean("enabled",true))getSystemService(NotificationManager.class).cancel(ReminderReceiver.NOTICE);
             }catch(Exception ignored){}
         }

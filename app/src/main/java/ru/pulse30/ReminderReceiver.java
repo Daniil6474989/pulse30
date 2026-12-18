@@ -28,13 +28,18 @@ public class ReminderReceiver extends BroadcastReceiver {
         if(!t.optBoolean("enabled",true)) {c.getSystemService(NotificationManager.class).cancel(NOTICE);return;}
         LocalDateTime now=LocalDateTime.now();LocalTime start=from(t),end=to(t);
         if(!end.isAfter(start))return;
+        LocalDate programStart;
+        try { programStart=LocalDate.parse(s.getString("start")); }
+        catch (JSONException | java.time.format.DateTimeParseException e) { return; }
+        LocalDate today=now.toLocalDate();
+        LocalDate first=today.isBefore(programStart)?programStart:today;
+        LocalDate lastDay=programStart.plusDays(29);
         LocalDateTime candidate=null;
-        for(int i=0;i<32;i++){
-            LocalDate d=now.toLocalDate().plusDays(i);
+        for(LocalDate d=first;!d.isAfter(lastDay);d=d.plusDays(1)){
             if(!missing(s,d))continue;
             LocalDateTime lo=d.atTime(start),hi=d.atTime(end);
             LocalDateTime x=lo;
-            if(i==0 && !now.isBefore(lo)) {
+            if(d.equals(today) && !now.isBefore(lo)) {
                 x=now.plusMinutes(afterFire?interval(t):1);
                 long snooze=s.optLong("snooze",0);
                 if(snooze>System.currentTimeMillis()) {
